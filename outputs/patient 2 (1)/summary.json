@@ -1,0 +1,190 @@
+{
+  "patient_id": "patient 2 (1)",
+  "demographics": {
+    "name": "Patient demographics",
+    "value": "**Patient demographics:** MISSING",
+    "status": "SUPPORTED",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 2,
+        "note_type": "unknown",
+        "quote": "plenty/hpf of pus cells. Patient was adviced ta stay back for further\nmanagement but attenders not willing to the same, hence being discharged at\nrequest with following advice.\nCONDITION AT DISCHARGE:\nHemodynamically stable\nADVICE ON DISCHARGE:\nNo, | Medication Name Frequency Duration\n| TAB. RACTPER 4Nitr | 1-0-0 ppaws\n, (BEFORE FOOD)\n2 TAB, EMESET 4M l-1-] 3 DAYS\nTAB. OFLOX TZ a 1-0-1 5 DAYS |",
+        "confidence": 0.65
+      }
+    ],
+    "conflicts": [],
+    "review_notes": []
+  },
+  "admission_date": {
+    "name": "Admission date",
+    "value": [
+      "Patient presented to us with above mentioned complaints. After evaluation, she\nWas admitted to ward. Initial investigations showed normal CBC, Serum\ncreatinine (1.65me/dl) done was elevated. Serum electrolytes done showed low\nserum sodium( 128.00mnol/L). Urine routine done showed ketone bodies(+), 10-\nl2/hpf of pus cells, 15-20/hpf of epithelial cells with presence of bactreia hence\nurine culture and sensitivity sent- report awaited, She was treated with IV fluids,"
+    ],
+    "status": "NEEDS_CLINICIAN_REVIEW",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 1,
+        "note_type": "unknown",
+        "quote": "Patient presented to us with above mentioned complaints. After evaluation, she\nWas admitted to ward. Initial investigations showed normal CBC, Serum\ncreatinine (1.65me/dl) done was elevated. Serum electrolytes done showed low\nserum sodium( 128.00mnol/L). Urine routine done showed ketone bodies(+), 10-\nl2/hpf of pus cells, 15-20/hpf of epithelial cells with presence of bactreia hence\nurine culture and sensitivity sent- report awaited, She was treated with IV fluids,",
+        "confidence": 0.65
+      }
+    ],
+    "conflicts": [],
+    "review_notes": [
+      "OCR/search found possible evidence, but it is too weak or incomplete to mark as clinically supported."
+    ]
+  },
+  "discharge_date": {
+    "name": "Discharge date",
+    "value": [
+      "plenty/hpf of pus cells. Patient was adviced ta stay back for further\nmanagement but attenders not willing to the same, hence being discharged at\nrequest with following advice.\nCONDITION AT DISCHARGE:\nHemodynamically stable\nADVICE ON DISCHARGE:\nNo, | Medication Name Frequency Duration\n| TAB. RACTPER 4Nitr | 1-0-0 ppaws\n, (BEFORE FOOD)\n2 TAB, EMESET 4M l-1-] 3 DAYS\nTAB. OFLOX TZ a 1-0-1 5 DAYS |"
+    ],
+    "status": "NEEDS_CLINICIAN_REVIEW",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 2,
+        "note_type": "unknown",
+        "quote": "plenty/hpf of pus cells. Patient was adviced ta stay back for further\nmanagement but attenders not willing to the same, hence being discharged at\nrequest with following advice.\nCONDITION AT DISCHARGE:\nHemodynamically stable\nADVICE ON DISCHARGE:\nNo, | Medication Name Frequency Duration\n| TAB. RACTPER 4Nitr | 1-0-0 ppaws\n, (BEFORE FOOD)\n2 TAB, EMESET 4M l-1-] 3 DAYS\nTAB. OFLOX TZ a 1-0-1 5 DAYS |",
+        "confidence": 0.65
+      }
+    ],
+    "conflicts": [],
+    "review_notes": [
+      "OCR/search found possible evidence, but it is too weak or incomplete to mark as clinically supported."
+    ]
+  },
+  "principal_diagnosis": {
+    "name": "Principal diagnosis",
+    "value": [
+      "DIAGNOSIS:\n1) ACUTE GASTROENTERITIS WITH DEHYDRATION\n2) URINARY TRACT INFECTION\nHISTORY: C/O Multiple episodes of loose stools, 2-3 episodes of vomiting,\nfatigue since 3 days and fever since yesterday.\nInitially she was treated at local clinic.\nPAST HISTORY:K/C/O Thyroid disorder on treatment.\nPHYSICAL EXAMINATION:\nPR-89/min, BP-130/80 mmHg, RR-20/min, SPO2-98 at room air.\nCNS-Conscious Oriented"
+    ],
+    "status": "SUPPORTED",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 1,
+        "note_type": "unknown",
+        "quote": "DIAGNOSIS:\n1) ACUTE GASTROENTERITIS WITH DEHYDRATION\n2) URINARY TRACT INFECTION\nHISTORY: C/O Multiple episodes of loose stools, 2-3 episodes of vomiting,\nfatigue since 3 days and fever since yesterday.\nInitially she was treated at local clinic.\nPAST HISTORY:K/C/O Thyroid disorder on treatment.\nPHYSICAL EXAMINATION:\nPR-89/min, BP-130/80 mmHg, RR-20/min, SPO2-98 at room air.\nCNS-Conscious Oriented",
+        "confidence": 0.65
+      }
+    ],
+    "conflicts": [],
+    "review_notes": []
+  },
+  "secondary_diagnoses": {
+    "name": "Secondary diagnoses",
+    "value": [],
+    "status": "MISSING",
+    "evidence": [],
+    "conflicts": [],
+    "review_notes": [
+      "No source evidence found for Secondary diagnoses."
+    ]
+  },
+  "hospital_course": {
+    "name": "Hospital course",
+    "value": [
+      "fatigue since 3 days and fever since yesterday.\nInitially she was treated at local clinic.\nPAST HISTORY:K/C/O Thyroid disorder on treatment.\nPHYSICAL EXAMINATION:\nPR-89/min, BP-130/80 mmHg, RR-20/min, SPO2-98 at room air.\nCNS-Conscious Oriented\nCVS-S1IS2(+)\nRS-B/L NVBS(+)\nPA-Soft, non tender\nINVESTIGATIONS:\nReports Enclosed"
+    ],
+    "status": "SUPPORTED",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 1,
+        "note_type": "unknown",
+        "quote": "fatigue since 3 days and fever since yesterday.\nInitially she was treated at local clinic.\nPAST HISTORY:K/C/O Thyroid disorder on treatment.\nPHYSICAL EXAMINATION:\nPR-89/min, BP-130/80 mmHg, RR-20/min, SPO2-98 at room air.\nCNS-Conscious Oriented\nCVS-S1IS2(+)\nRS-B/L NVBS(+)\nPA-Soft, non tender\nINVESTIGATIONS:\nReports Enclosed",
+        "confidence": 0.8500000000000001
+      }
+    ],
+    "conflicts": [],
+    "review_notes": []
+  },
+  "procedures": {
+    "name": "Procedures",
+    "value": [],
+    "status": "MISSING",
+    "evidence": [],
+    "conflicts": [],
+    "review_notes": [
+      "No source evidence found for Procedures."
+    ]
+  },
+  "discharge_medications": {
+    "name": "Discharge medications",
+    "value": [],
+    "status": "MISSING",
+    "evidence": [],
+    "conflicts": [],
+    "review_notes": [
+      "No discharge medication list found."
+    ]
+  },
+  "allergies": {
+    "name": "Allergies",
+    "value": null,
+    "status": "MISSING",
+    "evidence": [],
+    "conflicts": [],
+    "review_notes": [
+      "No source evidence found for Allergies."
+    ]
+  },
+  "follow_up_instructions": {
+    "name": "Follow-up instructions",
+    "value": [
+      "TAB, MEFTAL SPAS 1TABSOS | 4 TABLETS |\nFOLLOW-UP INSTRUCTIONS:\nUrine culture and sensitivity sent- report awaited.\nReview immediately in case of fever, loose stools, vomiting, fatigue.\nReview on 09.03.2026. CBC"
+    ],
+    "status": "SUPPORTED",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 2,
+        "note_type": "unknown",
+        "quote": "TAB, MEFTAL SPAS 1TABSOS | 4 TABLETS |\nFOLLOW-UP INSTRUCTIONS:\nUrine culture and sensitivity sent- report awaited.\nReview immediately in case of fever, loose stools, vomiting, fatigue.\nReview on 09.03.2026. CBC",
+        "confidence": 0.65
+      }
+    ],
+    "conflicts": [],
+    "review_notes": []
+  },
+  "pending_results": {
+    "name": "Pending results",
+    "value": [],
+    "status": "MISSING",
+    "evidence": [],
+    "conflicts": [],
+    "review_notes": [
+      "No source evidence found for Pending results."
+    ]
+  },
+  "discharge_condition": {
+    "name": "Discharge condition",
+    "value": [
+      "CONDITION AT DISCHARGE:\nHemodynamically stable\nADVICE ON DISCHARGE:\nNo, | Medication Name Frequency Duration\n| TAB. RACTPER 4Nitr | 1-0-0 ppaws\n, (BEFORE FOOD)\n2 TAB, EMESET 4M l-1-] 3 DAYS\nTAB. OFLOX TZ a 1-0-1 5 DAYS |\nTAB M STRONG al 1-0-0) 15 DAYS |\nTAB. ZEDOTT a 1-1-1 3 DAYS\n6 TAB. ENTR& |-()-] 3 DAYS"
+    ],
+    "status": "SUPPORTED",
+    "evidence": [
+      {
+        "document": "patient 2 (1).pdf",
+        "page": 2,
+        "note_type": "unknown",
+        "quote": "CONDITION AT DISCHARGE:\nHemodynamically stable\nADVICE ON DISCHARGE:\nNo, | Medication Name Frequency Duration\n| TAB. RACTPER 4Nitr | 1-0-0 ppaws\n, (BEFORE FOOD)\n2 TAB, EMESET 4M l-1-] 3 DAYS\nTAB. OFLOX TZ a 1-0-1 5 DAYS |\nTAB M STRONG al 1-0-0) 15 DAYS |\nTAB. ZEDOTT a 1-1-1 3 DAYS\n6 TAB. ENTR& |-()-] 3 DAYS",
+        "confidence": 0.65
+      }
+    ],
+    "conflicts": [],
+    "review_notes": []
+  },
+  "medication_changes": [],
+  "escalations": [
+    "Admission date needs clinician review due to weak OCR evidence.",
+    "Discharge date needs clinician review due to weak OCR evidence.",
+    "Medication reconciliation incomplete: discharge medications missing.",
+    "Admission date needs clinician review due to weak OCR evidence.",
+    "Discharge date needs clinician review due to weak OCR evidence.",
+    "Medication reconciliation incomplete: discharge medications missing."
+  ]
+}
