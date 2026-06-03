@@ -140,6 +140,7 @@ cython_debug/
 Thumbs.db
 
 # Project-specific / outputs / inputs
+outputs/
 output/
 data/
 *.pdf
