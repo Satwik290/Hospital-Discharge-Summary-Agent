@@ -70,6 +70,8 @@ class DischargeAgent:
         if result.error:
             self.escalation_tool.flag(f"Some PDFs failed extraction: {result.error}")
 
+        self._check_patient_consistency(pages)
+
         iteration = 2
         for section in SECTION_QUERIES:
             if iteration > self.settings.max_iterations:
@@ -88,6 +90,8 @@ class DischargeAgent:
 
         if iteration <= self.settings.max_iterations:
             self._detect_conflicts(draft, iteration)
+
+        self._cross_populate_pending_results(draft)
 
         warnings = self.validator.validate_draft(draft)
         for warning in warnings:
@@ -147,8 +151,16 @@ class DischargeAgent:
             field.conflicts.extend(summarize_quotes(spans[1:]))
             field.review_notes.append("Potential disagreement across source notes.")
         else:
-            field.status = FieldStatus.SUPPORTED
-            field.value = self._synthesize_supported_field(field.name, spans)
+            val = self._synthesize_supported_field(field.name, spans)
+            if isinstance(val, str) and ("MISSING" in val.upper() or val.strip() == "" or val.strip().lower() == "missing"):
+                field.status = FieldStatus.MISSING
+                field.value = "MISSING"
+            elif isinstance(val, str) and "PENDING" in val.upper():
+                field.status = FieldStatus.PENDING
+                field.value = "PENDING"
+            else:
+                field.status = FieldStatus.SUPPORTED
+                field.value = val
 
         self._add_trace(
             iteration,
@@ -229,7 +241,81 @@ class DischargeAgent:
             f"conflicts={len(conflicts)}",
             "Render draft and safety outputs.",
         )
+    def _check_patient_consistency(self, pages: list[DocumentPage]) -> None:
+        names = set()
+        uhids = set()
+        genders = set()
 
+        for page in pages:
+            text = page.text
+            # Look for UHID/MRN/IP
+            for match in re.finditer(r"\b(?:uhid|mrn|ip\s*no|ipn)\s*[:#-]?\s*([a-zA-Z0-9\-]{4,})\b", text, re.IGNORECASE):
+                uhids.add(match.group(1).strip().upper())
+            
+            # Look for Patient Name
+            for match in re.finditer(r"\b(?:patient\s+)?name\s*[:#-]?\s*([a-zA-Z\s\.]+)(?=\s*(?:\b(?:age|sex|gender|dob|mrn|uhid|ip|date|admitted|phone|doctor)\b|\n|$))", text, re.IGNORECASE):
+                name = match.group(1).strip()
+                name_clean = re.sub(r"^(?:mr\.|ms\.|mrs\.|miss|dr\.)\s*", "", name, flags=re.IGNORECASE).strip()
+                if len(name_clean) > 3 and not any(kw in name_clean.lower() for kw in ["hospital", "clinic", "doctor", "physician", "nurse", "sheet", "summary", "record", "admit"]):
+                    name_clean = " ".join(name_clean.split()[:3])
+                    names.add(name_clean.upper())
+
+            # Look for Gender/Sex
+            for match in re.finditer(r"\b(?:sex|gender)\s*[:#-]?\s*(male|female|m|f)\b", text, re.IGNORECASE):
+                gender = match.group(1).strip().upper()
+                if gender in {"M", "MALE"}:
+                    genders.add("MALE")
+                elif gender in {"F", "FEMALE"}:
+                    genders.add("FEMALE")
+
+        if len(names) > 1:
+            sorted_names = sorted(list(names), key=len)
+            distinct_names = []
+            for name in sorted_names:
+                if not any(name in other and name != other for other in sorted_names):
+                    distinct_names.append(name)
+            if len(distinct_names) > 1:
+                self.escalation_tool.flag(
+                    f"Multi-patient contamination warning: Mismatched patient names found in record: {', '.join(distinct_names)}"
+                )
+
+        if len(uhids) > 1:
+            self.escalation_tool.flag(
+                f"Multi-patient contamination warning: Mismatched UHIDs/MRNs found in record: {', '.join(uhids)}"
+            )
+
+        if len(genders) > 1:
+            self.escalation_tool.flag(
+                f"Multi-patient contamination warning: Mismatched patient genders found in record: {', '.join(genders)}"
+            )
+
+    def _cross_populate_pending_results(self, draft: DischargeSummaryDraft) -> None:
+        pending_field = draft.pending_results
+        pending_keywords = ["pending", "awaited", "report awaited", "sent to lab", "c/s sent", "not resulted"]
+        found_pending_mentions = []
+
+        for field in draft.clinical_fields():
+            if field.name == "pending_results":
+                continue
+            values = []
+            if isinstance(field.value, list):
+                values = field.value
+            elif isinstance(field.value, str):
+                values = [field.value]
+
+            for val in values:
+                sentences = re.split(r"(?<=[.!?])\s+|\n+", val)
+                for sentence in sentences:
+                    if any(kw in sentence.lower() for kw in pending_keywords):
+                        clean_sentence = sentence.strip()
+                        if clean_sentence and clean_sentence not in found_pending_mentions:
+                            found_pending_mentions.append(clean_sentence)
+
+        if found_pending_mentions:
+            if pending_field.status in {FieldStatus.MISSING, FieldStatus.FAILED_EXTRACTION} or not pending_field.value or pending_field.value == "MISSING":
+                pending_field.status = FieldStatus.PENDING
+                pending_field.value = found_pending_mentions
+                pending_field.review_notes.append("Cross-populated from pending mentions in other sections.")
     def _with_trace(self, iteration: int, decision: str, action: str, input_summary: str, func, next_decision: str):
         last_result = None
         for attempt in range(1, self.settings.retry_attempts + 2):
@@ -302,23 +388,23 @@ class SectionQuery:
 
 
 SECTION_QUERIES = [
-    SectionQuery("demographics", ["name", "dob", "date of birth", "age", "sex", "gender"]),
-    SectionQuery("admission_date", ["admission date", "admitted", "date of admission"]),
-    SectionQuery("discharge_date", ["discharge date", "discharged", "date of discharge"]),
+    SectionQuery("demographics", ["name", "dob", "date of birth", "age", "sex", "gender", "uhid", "mrn", "ip no", "patient name", "weight"]),
+    SectionQuery("admission_date", ["admission date", "admitted", "date of admission", "doa", "admitted on"]),
+    SectionQuery("discharge_date", ["discharge date", "discharged", "date of discharge", "dod", "discharged on", "dd"]),
     SectionQuery("principal_diagnosis", ["principal diagnosis", "primary diagnosis", "diagnosis"]),
-    SectionQuery("secondary_diagnoses", ["secondary diagnosis", "comorbid", "history of", "past medical history"]),
+    SectionQuery("secondary_diagnoses", ["secondary diagnosis", "comorbid", "history of", "past medical history", "k/c/o", "kcо", "known case", "co-morbidity", "h/o"]),
     SectionQuery("hospital_course", ["hospital course", "course", "progress", "improved", "treated"]),
-    SectionQuery("procedures", ["procedure", "operation", "surgery", "performed"]),
-    SectionQuery("allergies", ["allergy", "allergies", "nkda"]),
+    SectionQuery("procedures", ["procedure", "operation", "surgery", "performed", "cannulation", "catheterisation", "foley", "ct kub"]),
+    SectionQuery("allergies", ["allergy", "allergies", "nkda", "nka", "not known", "nil known"]),
     SectionQuery("follow_up_instructions", ["follow up", "follow-up", "appointment", "return precautions"]),
-    SectionQuery("pending_results", ["pending", "awaiting", "not resulted"]),
+    SectionQuery("pending_results", ["pending", "awaiting", "not resulted", "report awaited", "sent to lab", "c/s sent"]),
     SectionQuery("discharge_condition", ["discharge condition", "condition on discharge", "stable"]),
 ]
 
 
 def detect_pending_or_conflict(spans: list[EvidenceSpan]) -> FieldStatus:
     text = " ".join(span.quote.lower() for span in spans)
-    if any(token in text for token in ["pending", "awaiting", "not resulted"]):
+    if any(token in text for token in ["pending", "awaiting", "not resulted", "report awaited", "sent to lab", "c/s sent"]):
         return FieldStatus.PENDING
     if any(token in text for token in ["conflict", "discrepancy", "inconsistent", "contradict"]):
         return FieldStatus.CONFLICT
@@ -336,24 +422,24 @@ def is_useful_clinical_quote(quote: str, section_attr: str) -> bool:
         return False
 
     checks = {
-        "demographics": lambda: bool(re.search(r"\b(name|age|sex|gender|dob|date of birth|mrn|uhid|year-old|yo\b|male|female)\b", lowered))
-        and bool(re.search(r"\d|male|female|year|yrs|yr", lowered)),
-        "admission_date": lambda: bool(re.search(r"\b(admission|admitted|admit)\b", lowered))
+        "demographics": lambda: bool(re.search(r"\b(name|age|sex|gender|dob|date of birth|mrn|uhid|ip\s*no|ipn|patient name|weight|year-old|yo\b|male|female)\b", lowered))
+        and bool(re.search(r"\d|male|female|year|yrs|yr|kg|lbs", lowered)),
+        "admission_date": lambda: bool(re.search(r"\b(admission|admitted|admit|doa)\b", lowered))
         and has_date_like_text(lowered),
-        "discharge_date": lambda: bool(re.search(r"\b(discharge|discharged|discharging)\b", lowered))
+        "discharge_date": lambda: bool(re.search(r"\b(discharge|discharged|discharging|dod|dd)\b", lowered))
         and has_date_like_text(lowered),
         "principal_diagnosis": lambda: any(t in lowered for t in ["diagnosis", "diagnoses", "dx"])
         and len(text.split()) > 2
         and not any(term in lowered for term in ["time of arrival", "triage", "category"]),
-        "secondary_diagnoses": lambda: any(term in lowered for term in ["secondary", "history", "comorbid", "known case", "other diagnosis", "other diagnoses"]),
+        "secondary_diagnoses": lambda: any(term in lowered for term in ["secondary", "history", "comorbid", "known case", "other diagnosis", "other diagnoses", "k/c/o", "kcо", "co-morbidity", "h/o"]),
         "hospital_course": lambda: len(text.split()) >= 5
         and any(term in lowered for term in ["treated", "course", "improved", "admitted", "managed"]),
-        "procedures": lambda: any(term in lowered for term in ["procedure", "surgery", "operation", "performed", "underwent", "resection", "excision", "biopsy", "placed", "intubation"])
+        "procedures": lambda: any(term in lowered for term in ["procedure", "surgery", "operation", "performed", "underwent", "resection", "excision", "biopsy", "placed", "intubation", "cannulation", "catheterisation", "foley", "ct kub"])
         and len(text.split()) > 2,
-        "allergies": lambda: any(term in lowered for term in ["allergy", "allergies", "nkda", "no known"]),
+        "allergies": lambda: any(term in lowered for term in ["allergy", "allergies", "nkda", "no known", "nka", "not known", "nil known"]),
         "follow_up_instructions": lambda: any(term in lowered for term in ["follow", "appointment", "review after", "return"])
         and len(text.split()) > 3,
-        "pending_results": lambda: any(term in lowered for term in ["pending", "awaiting", "not resulted"]),
+        "pending_results": lambda: any(term in lowered for term in ["pending", "awaiting", "not resulted", "report awaited", "sent to lab", "c/s sent"]),
         "discharge_condition": lambda: any(term in lowered for term in ["stable", "condition", "discharge"])
         and len(text.split()) >= 2,
     }

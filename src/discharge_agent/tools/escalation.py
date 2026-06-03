@@ -14,6 +14,10 @@ class ClinicianEscalationTool:
         self.items: list[Escalation] = []
 
     def flag(self, reason: str, severity: str = "review") -> Escalation:
+        # Prevent duplicate escalation messages
+        for item in self.items:
+            if item.reason == reason and item.severity == severity:
+                return item
         escalation = Escalation(reason=reason, severity=severity)
         self.items.append(escalation)
         return escalation

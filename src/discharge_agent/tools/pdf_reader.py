@@ -48,20 +48,54 @@ class PdfReaderTool:
         reader = PdfReader(str(pdf))
         note_type = classify_note_type(pdf.name)
         pages: list[DocumentPage] = []
-        for index, page in enumerate(reader.pages, start=1):
+
+        fitz_doc = None
+        if self.enable_ocr:
+            try:
+                import fitz
+                import pytesseract
+                from PIL import Image
+                configure_tesseract_executable(pytesseract)
+                fitz_doc = fitz.open(str(pdf))
+            except Exception:
+                pass
+
+        page_count = len(reader.pages)
+        if self.ocr_max_pages > 0:
+            page_count = min(page_count, self.ocr_max_pages)
+
+        for index in range(1, page_count + 1):
+            page = reader.pages[index - 1]
             text = page.extract_text() or ""
-            if text.strip():
+            text_cleaned = clean_text(text)
+
+            # If page text is empty/very short and OCR is enabled, perform OCR on this page
+            if (not text_cleaned.strip() or len(text_cleaned) < 20) and fitz_doc is not None:
+                try:
+                    zoom = self.ocr_dpi / 72
+                    matrix = fitz.Matrix(zoom, zoom)
+                    fitz_page = fitz_doc.load_page(index - 1)
+                    pixmap = fitz_page.get_pixmap(matrix=matrix, alpha=False)
+                    image = Image.frombytes("RGB", [pixmap.width, pixmap.height], pixmap.samples)
+                    ocr_text = pytesseract.image_to_string(image, config="--psm 6")
+                    text_cleaned = clean_text(ocr_text)
+                except Exception:
+                    pass
+
+            if text_cleaned.strip():
                 pages.append(
                     DocumentPage(
                         patient_id=patient_id,
                         document=pdf.name,
                         page=index,
                         note_type=note_type,
-                        text=clean_text(text),
+                        text=text_cleaned,
                     )
                 )
-        if not pages and self.enable_ocr:
-            pages = self._read_pdf_with_ocr(pdf, patient_id)
+
+        if fitz_doc is not None:
+            fitz_doc.close()
+
         if not pages:
             raise RuntimeError("No extractable text found; OCR is disabled or unavailable")
         return pages
