@@ -176,7 +176,7 @@ sequenceDiagram
     participant PDFs as Source PDFs
     participant Extractor as PDF Extractor
     participant Index as Evidence Index
-    participant Loop as Agent Loop
+    participant Agent as Agent Loop
     participant Resolver as Section Resolver
     participant Reconciler as Med Reconciler
     participant Safety as Safety Layer
@@ -184,23 +184,23 @@ sequenceDiagram
     
     PDFs->>Extractor: Load documents
     Extractor->>Index: Build evidence index
-    Index->>Loop: Ready to process
+    Index->>Agent: Ready to process
     
     loop Per Section
-        Loop->>Resolver: Resolve section
+        Agent->>Resolver: Resolve section
         Resolver->>Index: Query evidence
         Index-->>Resolver: Evidence spans
-        Resolver->>Loop: Section result
+        Resolver->>Agent: Section result
     end
     
-    Loop->>Reconciler: Reconcile medications
-    Reconciler->>Loop: Medication changes
+    Agent->>Reconciler: Reconcile medications
+    Reconciler->>Agent: Medication changes
     
-    Loop->>Safety: Run guardrails
+    Agent->>Safety: Run guardrails
     Safety->>Safety: Validate claims
-    Safety->>Loop: Validation result
+    Safety->>Agent: Validation result
     
-    Loop->>Output: Render outputs
+    Agent->>Output: Render outputs
     Output->>Output: Generate MD, JSON, Trace, Report
     Output-->>PDFs: ✅ Complete
 ```
