@@ -128,3 +128,86 @@ def test_cross_populate_pending_results():
     assert isinstance(draft.pending_results.value, list)
     assert any("report awaited" in val.lower() for val in draft.pending_results.value)
 
+
+# ---------------------------------------------------------------------------
+# Additional final audit fixes unit tests
+# ---------------------------------------------------------------------------
+
+from discharge_agent.models import EvidenceSpan, ClinicalField
+from discharge_agent.safety.guardrails import SafetyValidator, GuardrailViolation
+from discharge_agent.tools.medication_reconciler import parse_medication_lines
+from discharge_agent.orchestrator import detect_pending_or_conflict, SectionQuery
+
+def test_hospital_course_synthesis_fallback():
+    agent = _agent()
+    draft = DischargeSummaryDraft.empty("p1")
+    section = SectionQuery("hospital_course", ["hospital course"])
+    spans = [EvidenceSpan(document="doc.pdf", page=1, quote="Patient was treated with IV antibiotics.", note_type="discharge_note")]
+    
+    # Mock LLM returning a string containing "MISSING"
+    class MockMissingLLM:
+        def generate(self, prompt, *, temperature=0.0):
+            from discharge_agent.llm.base import LlmResponse
+            return LlmResponse(text="MISSING - Insufficient info")
+            
+    class MockIndex:
+        def search(self, terms, note_types=None, limit=6):
+            return spans
+
+    agent.llm = MockMissingLLM()
+    agent._extract_section(draft, MockIndex(), section, 2)
+    
+    # Should fall back to evidence quotes and status SUPPORTED
+    assert draft.hospital_course.status == FieldStatus.SUPPORTED
+    assert draft.hospital_course.value == ["Patient was treated with IV antibiotics."]
+
+
+def test_safety_validator_ignores_placeholder_missing_on_missing_status():
+    validator = SafetyValidator()
+    # Missing status with placeholder "MISSING" or "PENDING" value should be fine
+    field1 = ClinicalField("demographics", value="MISSING", status=FieldStatus.MISSING)
+    field2 = ClinicalField("pending_results", value="PENDING", status=FieldStatus.PENDING)
+    
+    validator.validate_field(field1)
+    validator.validate_field(field2)
+    
+    # However, a real clinical value with MISSING status should fail
+    field3 = ClinicalField("demographics", value="Priya Sharma", status=FieldStatus.MISSING)
+    with pytest.raises(GuardrailViolation):
+        validator.validate_field(field3)
+
+
+def test_check_patient_consistency_filters_blocklist_always():
+    agent = _agent()
+    # Pages containing form headers in patient name pattern
+    pages = [
+        DocumentPage(patient_id="p1", document="doc.pdf", page=1, note_type="admission_note",
+                     text="Patient Name: FREQUENCY DURATION\nPatient Name: CROSS CHECKED INCHARGE"),
+    ]
+    agent.escalation_tool.items = []
+    agent._check_patient_consistency(pages)
+    
+    # Since all names are blocklisted, no name conflicts should be flagged
+    assert len(agent.escalation_tool.items) == 0
+
+
+def test_medication_parser_rejects_ocr_garbage():
+    # A line of pure OCR noise with space-separated letters should be ignored
+    raw_text = "i o m e a e n s o n r o m s | y y\nParacetamol 500mg"
+    meds = parse_medication_lines(raw_text)
+    
+    assert len(meds) == 1
+    assert meds[0].name == "Paracetamol"
+    assert meds[0].dose == "500mg"
+
+
+def test_follow_up_instructions_not_marked_pending():
+    spans = [EvidenceSpan(document="doc.pdf", page=1, quote="Follow up. Lab report awaited.", note_type="discharge_note")]
+    
+    # follow_up_instructions section should remain SUPPORTED
+    status = detect_pending_or_conflict(spans, "follow_up_instructions")
+    assert status == FieldStatus.SUPPORTED
+    
+    # Other sections with same span should be PENDING
+    status_other = detect_pending_or_conflict(spans, "demographics")
+    assert status_other == FieldStatus.PENDING

@@ -922,24 +922,14 @@ For issues, questions, or clinical feedback:
 
 ---
 
-## 🎯 Key Metrics at a Glance
-
-```
-┌────────────────────────────────────────────────┐
-│         SYSTEM PERFORMANCE PROFILE             │
-├────────────────────────────────────────────────┤
-│ Processing Speed:        ~2-5 min per patient  │
-│ Evidence Coverage:       >95% of claims        │
-│ Fabrication Risk:        <0.1%                 │
-│ Safety Gates:            5 layers              │
-│ Audit Trail:             Complete              │
-│ Clinician Review Time:    ~15 min per draft    │
-│ False Escalations:       <5%                   │
-└────────────────────────────────────────────────┘
-```
+## Known Limitations
+- Demographics and admission/discharge dates require clean OCR to extract; currently marked NEEDS_CLINICIAN_REVIEW on scanned records.
+- Hospital course synthesis may downgrade to MISSING if the LLM judges the OCR evidence insufficient — fix tracked.
+- Medication extraction from noisy OCR can produce garbage entries that are escalated for review.
+- Drug interaction checker is intentionally mocked.
 
 ---
 
-> **Version:** 1.0 | **Last Updated:** June 2026 | **Status:** Production Ready ✅
+> **Version:** 1.0 | **Last Updated:** June 2026 | **Status:** Evaluation Draft (Take-home Assignment)
 >
 > *This system prioritizes clinical safety and evidence integrity over all other considerations. Every output requires clinician review before clinical use.*

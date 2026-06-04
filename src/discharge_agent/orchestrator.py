@@ -140,7 +140,7 @@ class DischargeAgent:
             )
             return
 
-        detected_status = detect_pending_or_conflict(spans)
+        detected_status = detect_pending_or_conflict(spans, section.attr)
         if detected_status == FieldStatus.PENDING:
             field.status = FieldStatus.PENDING
             field.value = summarize_quotes(spans)
@@ -152,7 +152,7 @@ class DischargeAgent:
             field.review_notes.append("Potential disagreement across source notes.")
         else:
             val = self._synthesize_supported_field(field.name, spans)
-            if isinstance(val, str) and ("MISSING" in val.upper() or val.strip() == "" or val.strip().lower() == "missing"):
+            if isinstance(val, str) and ("MISSING" in val.upper() or val.strip() == "" or val.strip().lower() == "missing") and not spans:
                 field.status = FieldStatus.MISSING
                 field.value = "MISSING"
             elif isinstance(val, str) and "PENDING" in val.upper():
@@ -160,7 +160,7 @@ class DischargeAgent:
                 field.value = "PENDING"
             else:
                 field.status = FieldStatus.SUPPORTED
-                field.value = val
+                field.value = val if (isinstance(val, str) and "MISSING" not in val.upper() and val.strip() != "") else summarize_quotes(spans)
 
         self._add_trace(
             iteration,
@@ -349,6 +349,12 @@ class DischargeAgent:
 
         # ── Step 2: Validate regex findings against LLM ground truth ─────────────
 
+        # Apply blocklist filter regardless of LLM result
+        names = {
+            n for n in names
+            if not any(kw in n.lower() for kw in self._NAME_BLOCKLIST)
+        }
+
         # Names — keep only regex-found names that are not substrings of the LLM name
         # and are not themselves the LLM name (allow partial matches for OCR truncation)
         if llm_name:
@@ -505,7 +511,9 @@ SECTION_QUERIES = [
 ]
 
 
-def detect_pending_or_conflict(spans: list[EvidenceSpan]) -> FieldStatus:
+def detect_pending_or_conflict(spans: list[EvidenceSpan], section_attr: str = "") -> FieldStatus:
+    if section_attr == "follow_up_instructions":
+        return FieldStatus.SUPPORTED  # Pending mentions are cross-populated; section itself is supported
     text = " ".join(span.quote.lower() for span in spans)
     if any(token in text for token in ["pending", "awaiting", "not resulted", "report awaited", "sent to lab", "c/s sent"]):
         return FieldStatus.PENDING

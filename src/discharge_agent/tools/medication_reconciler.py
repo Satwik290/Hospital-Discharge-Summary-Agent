@@ -80,6 +80,9 @@ def parse_medication_lines(text: str) -> list[Medication]:
         name, dose = split_name_dose(name_dose)
         if not name:
             continue
+        # Reject OCR garbage: name must have at least one alphabetic token of length >= 3
+        if not any(len(tok) >= 3 and tok.isalpha() for tok in name.split()):
+            continue
         meds.append(
             Medication(
                 name=name,
